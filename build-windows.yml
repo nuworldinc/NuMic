@@ -1,0 +1,29 @@
+name: Build NuMic for Windows
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v4
+
+      - name: Get JUCE 8.0.4 (the project expects it beside the NuMic folder)
+        shell: pwsh
+        run: git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Build NuMic (VST3 + Standalone, Release)
+        shell: pwsh
+        working-directory: NuMic
+        run: ./build-windows.ps1
+
+      - name: Upload the Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NuMic-Windows
+          path: |
+            NuMic/build-windows/NuMic_artefacts/Release/VST3/NuMic.vst3
+            NuMic/build-windows/NuMic_artefacts/Release/Standalone/NuMic.exe
