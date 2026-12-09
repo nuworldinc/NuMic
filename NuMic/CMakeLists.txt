@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(NuMic VERSION 1.0.0 LANGUAGES C CXX)
+project(NuMic VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,7 +29,7 @@ endif()
 
 juce_add_plugin(NuMic
     ${NUMIC_VST3_MANIFEST_ARG}
-    VERSION 1.0.0
+    VERSION 1.1.0
     COMPANY_NAME "NuWorld Inc"
     COMPANY_WEBSITE ""
     PLUGIN_MANUFACTURER_CODE NuWo
@@ -46,6 +46,23 @@ juce_add_plugin(NuMic
     VST3_CATEGORIES "Fx")
 
 juce_generate_juce_header(NuMic)
+
+# Approved face artwork (Design's assets, integrated as-is — see
+# face-assets/SPEC.md). BinaryData namespace supplies the PNG bytes to
+# PluginEditor.cpp; build plumbing only, no DSP involvement.
+juce_add_binary_data(NuMicAssets SOURCES
+    Assets/mic-nu47.png
+    Assets/mic-nu800.png
+    Assets/mic-nu251.png
+    Assets/mic-nu87.png
+    Assets/mic-nu67.png
+    Assets/mic-nu149.png
+    Assets/mic-nu12.png
+    Assets/mic-nu5047.png
+    Assets/knob-silver.png
+    Assets/knob-gold.png
+    Assets/width-cloud-full.png
+    Assets/width-cloud-oval.png)
 
 target_sources(NuMic PRIVATE
     Source/PluginProcessor.cpp
@@ -64,6 +81,7 @@ target_compile_definitions(NuMic PUBLIC
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 
 target_link_libraries(NuMic PRIVATE
+    NuMicAssets
     juce::juce_audio_utils
     juce::juce_dsp
     juce::juce_recommended_config_flags
@@ -79,6 +97,7 @@ target_sources(NuMicTest PRIVATE Tests/TestMain.cpp Source/PluginProcessor.cpp S
 target_include_directories(NuMicTest PRIVATE Source)
 target_compile_definitions(NuMicTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(NuMicTest PRIVATE
+    NuMicAssets
     juce::juce_audio_utils
     juce::juce_audio_formats
     juce::juce_dsp
@@ -92,6 +111,59 @@ target_sources(NuMicRender PRIVATE Tests/RenderMain.cpp Source/PluginProcessor.c
 target_include_directories(NuMicRender PRIVATE Source)
 target_compile_definitions(NuMicRender PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(NuMicRender PRIVATE
+    NuMicAssets
+    juce::juce_audio_utils
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_recommended_config_flags)
+
+# TEMPORARY face-render harness (Victor, clean-v2 re-render) — not shipped.
+juce_add_console_app(NuMicFaceRender PRODUCT_NAME "NuMicFaceRender")
+juce_generate_juce_header(NuMicFaceRender)
+target_sources(NuMicFaceRender PRIVATE Tests/FaceRenderMain.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_include_directories(NuMicFaceRender PRIVATE Source)
+target_compile_definitions(NuMicFaceRender PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+target_link_libraries(NuMicFaceRender PRIVATE
+    NuMicAssets
+    juce::juce_audio_utils
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_recommended_config_flags)
+
+# ---------------------------------------------------------------------------
+# Live Response (Dec 8): analyzer honesty/accuracy suite + live face
+# motion-proof harness. Dev-only targets, same pattern as NuMicTest.
+juce_add_console_app(NuMicAnalyzerTest PRODUCT_NAME "NuMicAnalyzerTest")
+juce_generate_juce_header(NuMicAnalyzerTest)
+target_sources(NuMicAnalyzerTest PRIVATE Tests/AnalyzerTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_include_directories(NuMicAnalyzerTest PRIVATE Source)
+target_compile_definitions(NuMicAnalyzerTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_link_libraries(NuMicAnalyzerTest PRIVATE
+    NuMicAssets
+    juce::juce_audio_utils
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_recommended_config_flags)
+
+juce_add_console_app(NuMicLiveFaceShot PRODUCT_NAME "NuMicLiveFaceShot")
+juce_generate_juce_header(NuMicLiveFaceShot)
+target_sources(NuMicLiveFaceShot PRIVATE Tests/LiveFaceShot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_include_directories(NuMicLiveFaceShot PRIVATE Source)
+target_compile_definitions(NuMicLiveFaceShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+target_link_libraries(NuMicLiveFaceShot PRIVATE
+    NuMicAssets
+    juce::juce_audio_utils
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_recommended_config_flags)
+
+juce_add_console_app(NuMicKnobSwapShot PRODUCT_NAME "NuMicKnobSwapShot")
+juce_generate_juce_header(NuMicKnobSwapShot)
+target_sources(NuMicKnobSwapShot PRIVATE Tests/KnobSwapShot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_include_directories(NuMicKnobSwapShot PRIVATE Source)
+target_compile_definitions(NuMicKnobSwapShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1)
+target_link_libraries(NuMicKnobSwapShot PRIVATE
+    NuMicAssets
     juce::juce_audio_utils
     juce::juce_audio_formats
     juce::juce_dsp

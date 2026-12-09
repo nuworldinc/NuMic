@@ -1,4 +1,4 @@
-# NuMic v1.0.0
+# NuMic v1.1.0
 
 Mic-modeling VST3 + Standalone plugin by NuWorld Inc ("NuMic by Nu Legacy").
 Eight modeled microphone flavors (plus OFF), a preamp section with AUTO
