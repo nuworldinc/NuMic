@@ -66,6 +66,31 @@ public:
 
     // Editor-facing live data.
     float getPeak (int ch) const { return peakLevels[(size_t) juce::jlimit (0, 1, ch)].load(); }
+
+    // Live Response (Dec 8, Sonny's direction): spectrum tap taken
+    // AFTER the mic-model stage (post oversampled section: model EQ +
+    // harmonics + preamp), channel 0, copy only -- the tap never writes
+    // audio. Audio thread writes via pushAnalyzerTap(); the editor
+    // drains on its timer. Lock-free, drop-on-full, no allocation, no
+    // DSP interaction.
+    static constexpr int analyzerFifoSize = 16384;
+    void pushAnalyzerTap (const float* data, int n)
+    {
+        int s1, n1, s2, n2;
+        analyzerFifo.prepareToWrite (n, s1, n1, s2, n2);
+        if (n1 > 0) std::memcpy (analyzerBuf.data() + (size_t) s1, data, (size_t) n1 * sizeof (float));
+        if (n2 > 0) std::memcpy (analyzerBuf.data() + (size_t) s2, data + n1, (size_t) n2 * sizeof (float));
+        analyzerFifo.finishedWrite (n1 + n2);
+    }
+    int drainAnalyzerTap (float* dst, int maxN)
+    {
+        int s1, n1, s2, n2;
+        analyzerFifo.prepareToRead (maxN, s1, n1, s2, n2);
+        if (n1 > 0) std::memcpy (dst, analyzerBuf.data() + (size_t) s1, (size_t) n1 * sizeof (float));
+        if (n2 > 0) std::memcpy (dst + n1, analyzerBuf.data() + (size_t) s2, (size_t) n2 * sizeof (float));
+        analyzerFifo.finishedRead (n1 + n2);
+        return n1 + n2;
+    }
     float getWidthVisual() const { return widthVisual.load(); }  // 0..1 spread
     bool isWidthTouched() const { return widthTouched.load(); }
     void setWidthTouched() { widthTouched.store (true); }
@@ -181,6 +206,10 @@ private:
     float lastAutoWidthValue = -1.0f;   // width value we last auto-set (normalised param is in real units here)
     std::atomic<bool> widthTouched { false };
     bool settingWidthFromFlavor = false;
+
+    // Live Response: spectrum tap FIFO (audio writes, editor reads).
+    juce::AbstractFifo analyzerFifo { analyzerFifoSize };
+    std::array<float, analyzerFifoSize> analyzerBuf {};
 
     std::array<std::atomic<float>, 2> peakLevels { { 0.0f, 0.0f } };
     std::atomic<float> widthVisual { 0.0f };

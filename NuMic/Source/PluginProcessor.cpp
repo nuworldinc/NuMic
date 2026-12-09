@@ -265,6 +265,19 @@ void NuMicProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
         oversampler->processSamplesDown (block);
     }
 
+    // Live Response tap (Dec 8, Sonny's direction): copy channel 0 into
+    // the analyzer FIFO HERE -- after the oversampled section, so the
+    // spectrum is the voice AS SHAPED BY THE SELECTED MIC MODEL (model
+    // EQ cascade + harmonics + sensitivity) and the preamp (gain /
+    // drive / colour + AUTO offset). Switching flavors therefore
+    // changes the live spectrum to match the new mic's specs, in step
+    // with the gold curve and the mic picture. The tap sits BEFORE the
+    // base-rate filter row (proximity / high-pass / low-pass), the pad,
+    // the width stage and the output gain -- those do not shape the
+    // displayed spectrum. Read-only copy: the audio path is untouched
+    // and bit-identical.
+    pushAnalyzerTap (buffer.getReadPointer (0), numSamples);
+
     // --- Filter row (base rate) ---------------------------------------------
     const float proxDb = proximityParam->load() * 0.01f * 6.0f * fl.proximity;
     const float hpFreq = highPassParam->load();
